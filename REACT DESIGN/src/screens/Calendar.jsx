@@ -116,28 +116,16 @@ function dayBands(dayNum) {
     .map((b) => by(b.id));
 }
 
-function EventChip({ ev }) {
+function EventChip({ ev, onClick }) {
+  const baseStyle = { cursor: onClick ? 'pointer' : 'default', width: '100%' };
+
   if (ev.type === 'regulatory') {
     const crit = ev.level === 'critical';
     return (
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 6,
-        borderRadius: 6,
-        padding: '4px 7px',
-        color: '#fff',
-        background: crit
-          ? 'linear-gradient(120deg,#d83a30,#b3271f)'
-          : 'linear-gradient(120deg,#2f8a57,#1f7a4d)',
-        boxShadow: crit ? '0 1px 4px #c0271f44' : 'none',
-      }}>
+      <div onClick={onClick} role={onClick ? 'button' : undefined} style={{ ...baseStyle, display: 'flex', alignItems: 'center', gap: 6, borderRadius: 6, padding: '4px 7px', color: '#fff', background: crit ? 'linear-gradient(120deg,#d83a30,#b3271f)' : 'linear-gradient(120deg,#2f8a57,#1f7a4d)', boxShadow: crit ? '0 1px 4px #c0271f44' : 'none' }}>
         <Shield size={12} style={{ flexShrink: 0 }} />
         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, lineHeight: 1.25 }}>
-          <span style={{
-            fontSize: 10.5, fontWeight: 700,
-            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-          }}>{ev.title}</span>
+          <span style={{ fontSize: 10.5, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ev.title}</span>
           <span style={{ fontSize: 9, opacity: 0.85 }}>{ev.sub}</span>
         </div>
       </div>
@@ -146,68 +134,25 @@ function EventChip({ ev }) {
   if (ev.type === 'deadline') {
     const s = STATUS[ev.status] || STATUS['not-started'];
     return (
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 6,
-        fontSize: 10.5,
-        background: '#fff',
-        border: '1px solid #E6E9EF',
-        borderLeft: `3px solid ${s.c}`,
-        borderRadius: 5,
-        padding: '3px 6px',
-        minWidth: 0,
-      }}>
+      <div onClick={onClick} role={onClick ? 'button' : undefined} style={{ ...baseStyle, display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, background: '#fff', border: '1px solid #E6E9EF', borderLeft: `3px solid ${s.c}`, borderRadius: 5, padding: '3px 6px', minWidth: 0 }}>
         <span style={{ width: 6, height: 6, borderRadius: '50%', flexShrink: 0, background: s.c }} />
-        <span style={{
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-          color: '#33415A', fontWeight: 500,
-        }}>{ev.title}</span>
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#33415A', fontWeight: 500 }}>{ev.title}</span>
       </div>
     );
   }
-  // meeting: standup or sync
   const isSync = ev.type === 'sync';
   return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      gap: 5,
-      fontSize: 10.5,
-      borderRadius: 5,
-      padding: '3px 6px',
-      minWidth: 0,
-      background: isSync ? '#e8effc' : '#eef1f6',
-      color: isSync ? '#2c4f86' : '#33415A',
-    }}>
-      <span style={{
-        fontFamily: 'IBM Plex Mono, monospace',
-        fontWeight: 600,
-        flexShrink: 0,
-      }}>{ev.time}</span>
-      <span style={{
-        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-        fontWeight: 500,
-      }}>{ev.title}</span>
+    <div onClick={onClick} role={onClick ? 'button' : undefined} style={{ ...baseStyle, display: 'flex', alignItems: 'center', gap: 5, fontSize: 10.5, borderRadius: 5, padding: '3px 6px', minWidth: 0, background: isSync ? '#e8effc' : '#eef1f6', color: isSync ? '#2c4f86' : '#33415A' }}>
+      <span style={{ fontFamily: 'IBM Plex Mono, monospace', fontWeight: 600, flexShrink: 0 }}>{ev.time}</span>
+      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 500 }}>{ev.title}</span>
       {ev.zoom && (
-        <span style={{
-          marginLeft: 'auto',
-          fontSize: 8.5,
-          fontWeight: 700,
-          textTransform: 'uppercase',
-          letterSpacing: '.04em',
-          background: '#2563CE',
-          color: '#fff',
-          borderRadius: 3,
-          padding: '1px 4px',
-          flexShrink: 0,
-        }}>Zoom</span>
+        <span style={{ marginLeft: 'auto', fontSize: 8.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em', background: '#2563CE', color: '#fff', borderRadius: 3, padding: '1px 4px', flexShrink: 0 }}>Zoom</span>
       )}
     </div>
   );
 }
 
-function CalCell({ d, cursor, todayISO, events, overlay }) {
+function CalCell({ d, cursor, todayISO, events, overlay, onEventClick, onMoreClick }) {
   const iso = toISO(d);
   const inMonth = d.getMonth() === cursor.m;
   const isToday = iso === todayISO;
@@ -300,24 +245,127 @@ function CalCell({ d, cursor, todayISO, events, overlay }) {
         zIndex: 1,
         minWidth: 0,
       }}>
-        {visible.map((ev, ei) => <EventChip key={ei} ev={ev} />)}
+        {visible.map((ev, ei) => (
+          <EventChip key={ei} ev={ev} onClick={inMonth ? () => onEventClick(ev) : undefined} />
+        ))}
         {more > 0 && (
-          <button style={{
-            fontSize: 10.5,
-            color: '#69768B',
-            fontWeight: 600,
-            textAlign: 'left',
-            padding: '2px 6px',
-            borderRadius: 5,
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-          }}>+{more} more</button>
+          <button
+            onClick={() => onMoreClick && onMoreClick(iso)}
+            style={{ fontSize: 10.5, color: '#69768B', fontWeight: 600, textAlign: 'left', padding: '2px 6px', borderRadius: 5, background: 'none', border: 'none', cursor: 'pointer' }}
+          >+{more} more</button>
         )}
       </div>
     </div>
   );
 }
+
+// ── MonthView ─────────────────────────────────────────────────────────────────
+function MonthView({ cursor, todayISO, events, overlay, onEventClick, onMoreClick }) {
+  const first = new Date(cursor.y, cursor.m, 1);
+  const gridStart = new Date(cursor.y, cursor.m, 1 - first.getDay());
+  const cells = [];
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+    cells.push(d);
+  }
+  return (
+    <div style={{ background: '#fff', border: '1px solid #E6E9EF', borderRadius: 14, boxShadow: '0 1px 2px rgba(16,27,45,.04), 0 4px 14px rgba(16,27,45,.05)', overflow: 'hidden' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', background: '#fafbfc', borderBottom: '1px solid #E6E9EF' }}>
+        {WEEKDAYS.map((w) => (
+          <div key={w} style={{ padding: '10px 12px', fontSize: 10.5, textTransform: 'uppercase', letterSpacing: '.1em', color: '#69768B', fontWeight: 700 }}>{w}</div>
+        ))}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gridAutoRows: 'minmax(116px, auto)' }}>
+        {cells.map((d, i) => (
+          <CalCell key={i} d={d} cursor={cursor} todayISO={todayISO} events={events} overlay={overlay} onEventClick={onEventClick} onMoreClick={onMoreClick} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ── EventDetailModal ──────────────────────────────────────────────────────────
+function EventDetailModal({ event, onClose, onEdit }) {
+  const { c, bg } = KIND_COLOR[event.type] || KIND_COLOR.deadline;
+  const isRegulatory = event.type === 'regulatory';
+
+  useEffect(() => {
+    const handler = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [onClose]);
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(16,27,45,0.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 14, width: 480, maxWidth: '90vw', boxShadow: '0 20px 60px rgba(16,27,45,0.25)', border: '1px solid #E6E9EF', overflow: 'hidden' }}>
+        {/* Header */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderBottom: '1px solid #E6E9EF', borderLeft: isRegulatory ? '4px solid #C0271F' : '4px solid transparent' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 7px', borderRadius: 5, background: bg, color: c, fontSize: 10.5, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase' }}>
+              {isRegulatory && <Shield size={10} />}
+              {KIND_LABEL[event.type] || event.type}
+            </span>
+          </div>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#69768B', padding: 4, borderRadius: 6, display: 'flex', alignItems: 'center' }}>
+            <X size={16} />
+          </button>
+        </div>
+        {/* Body */}
+        <div style={{ padding: '16px 20px' }}>
+          <h3 style={{ fontSize: 16, fontWeight: 700, color: '#101B2D', margin: '0 0 10px', lineHeight: 1.3 }}>{event.title}</h3>
+          <div style={{ display: 'flex', gap: 16, marginBottom: 14 }}>
+            <span style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 12, color: '#69768B' }}>{formatDate(event.date)}</span>
+            {event.time && <span style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 12, color: '#69768B' }}>{event.time}</span>}
+          </div>
+          {event.attendees && event.attendees.length > 0 && (
+            <div style={{ marginBottom: 14 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.07em', color: '#69768B', marginBottom: 8 }}>Attendees</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {event.attendees.map((id) => {
+                  const p = by(id);
+                  return p ? (
+                    <div key={id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ width: 24, height: 24, borderRadius: '50%', background: p.tone, color: '#fff', fontSize: 9.5, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{p.initials}</span>
+                      <span style={{ fontSize: 12.5, color: '#33415A', fontWeight: 500 }}>{p.name}</span>
+                      <span style={{ fontSize: 11, color: '#69768B' }}>{p.role}</span>
+                    </div>
+                  ) : null;
+                })}
+              </div>
+            </div>
+          )}
+          {event.description && (
+            <p style={{ fontSize: 13.5, color: '#33415A', lineHeight: 1.6, margin: '0 0 14px', padding: '10px 12px', background: '#F9FAFB', borderRadius: 8, border: '1px solid #E6E9EF' }}>
+              {event.description}
+            </p>
+          )}
+          {event.zoom && (
+            <a href="https://zoom.us/j/99512345678" target="_blank" rel="noopener noreferrer"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '9px 14px', borderRadius: 9, background: '#2D8CFF', color: '#fff', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>
+              <Video size={14} /> Start Zoom call
+            </a>
+          )}
+        </div>
+        {/* Footer */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '12px 20px', borderTop: '1px solid #E6E9EF' }}>
+          <button onClick={onClose} style={{ padding: '8px 14px', borderRadius: 9, border: '1.5px solid #E6E9EF', background: '#fff', color: '#33415A', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Close</button>
+          {!isRegulatory && (
+            <button onClick={onEdit} style={{ padding: '8px 14px', borderRadius: 9, border: 'none', background: '#162338', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Edit</button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── WeekView placeholder (filled in Task 4) ───────────────────────────────────
+function WeekView() { return null; }
+
+// ── DayView placeholder (filled in Task 4) ────────────────────────────────────
+function DayView() { return null; }
+
+// ── EventEditModal placeholder (filled in Task 5) ────────────────────────────
+function EventEditModal() { return null; }
 
 export default function Calendar() {
   useCopilot(copilot.cards, 'Calendar');
