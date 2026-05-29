@@ -499,6 +499,8 @@ function EventEditModal({ event, onSave, onCancel }) {
   const [time, setTime]                 = useState(event.time || '');
   const [description, setDescription]   = useState(event.description || '');
   const [attendees, setAttendees]       = useState(event.attendees ? [...event.attendees] : []);
+  const [recurrence, setRecurrence]     = useState(event.recurrence || 'none');
+  const showRecurrence                  = event.recurrence !== undefined;
 
   useEffect(() => {
     const handler = (e) => { if (e.key === 'Escape') onCancel(); };
@@ -547,6 +549,20 @@ function EventEditModal({ event, onSave, onCancel }) {
               <input value={time} onChange={(e) => setTime(e.target.value)} placeholder="e.g. 9:00 AM" style={inputStyle} />
             </div>
           </div>
+          {/* Recurrence — only for user-created meetings */}
+          {showRecurrence && (
+            <div style={{ marginBottom: 16 }}>
+              <label style={labelStyle}>Recurrence</label>
+              <div style={{ display: 'flex', borderRadius: 9, border: '1px solid #E6E9EF', overflow: 'hidden' }}>
+                {['none', 'daily', 'weekly', 'monthly'].map((opt, i) => (
+                  <button key={opt} onClick={() => setRecurrence(opt)}
+                    style={{ flex: 1, padding: '8px 0', fontSize: 12.5, fontWeight: 600, background: recurrence === opt ? '#162338' : '#fff', color: recurrence === opt ? '#fff' : '#33415A', border: 'none', borderRight: i < 3 ? '1px solid #E6E9EF' : 'none', cursor: 'pointer', textTransform: 'capitalize' }}>
+                    {opt.charAt(0).toUpperCase() + opt.slice(1)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div style={{ marginBottom: 16 }}>
             <label style={labelStyle}>Description</label>
             <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
@@ -582,7 +598,7 @@ function EventEditModal({ event, onSave, onCancel }) {
           <button onClick={onCancel} style={{ padding: '8px 14px', borderRadius: 9, border: '1.5px solid #E6E9EF', background: '#fff', color: '#33415A', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
             Cancel
           </button>
-          <button onClick={() => onSave({ title, date, time, description, attendees })}
+          <button onClick={() => onSave({ title, date, time, description, attendees, ...(showRecurrence ? { recurrence } : {}) })}
             style={{ padding: '8px 14px', borderRadius: 9, border: 'none', background: '#162338', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
             Save changes
           </button>
