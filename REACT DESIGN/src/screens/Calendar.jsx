@@ -466,8 +466,105 @@ function DayView({ selectedDay, todayISO, events, onEventClick }) {
   );
 }
 
-// ── EventEditModal placeholder (filled in Task 5) ────────────────────────────
-function EventEditModal() { return null; }
+// ── EventEditModal ────────────────────────────────────────────────────────────
+function EventEditModal({ event, onSave, onCancel }) {
+  const [title, setTitle]               = useState(event.title || '');
+  const [date, setDate]                 = useState(event.date || '');
+  const [time, setTime]                 = useState(event.time || '');
+  const [description, setDescription]   = useState(event.description || '');
+  const [attendees, setAttendees]       = useState(event.attendees ? [...event.attendees] : []);
+
+  useEffect(() => {
+    const handler = (e) => { if (e.key === 'Escape') onCancel(); };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [onCancel]);
+
+  const toggleAttendee = (id) =>
+    setAttendees((a) => a.includes(id) ? a.filter((x) => x !== id) : [...a, id]);
+
+  const inputStyle = {
+    width: '100%', padding: '9px 12px', borderRadius: 9,
+    border: '1.5px solid #D9DEE7', fontSize: 13.5, color: '#101B2D',
+    outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit',
+  };
+  const labelStyle = {
+    display: 'block', fontSize: 11, fontWeight: 700,
+    textTransform: 'uppercase', letterSpacing: '.07em',
+    color: '#69768B', marginBottom: 6,
+  };
+
+  return (
+    <div onClick={onCancel} style={{ position: 'fixed', inset: 0, background: 'rgba(16,27,45,0.45)', zIndex: 1001, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div onClick={(e) => e.stopPropagation()}
+        style={{ background: '#fff', borderRadius: 14, width: 520, maxWidth: '92vw', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(16,27,45,0.25)', border: '1px solid #E6E9EF' }}>
+        {/* Header */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: '1px solid #E6E9EF', position: 'sticky', top: 0, background: '#fff', zIndex: 1 }}>
+          <span style={{ fontSize: 15, fontWeight: 700, color: '#101B2D' }}>Edit event</span>
+          <button onClick={onCancel} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#69768B', padding: 4, borderRadius: 6, display: 'flex', alignItems: 'center' }}>
+            <X size={16} />
+          </button>
+        </div>
+        {/* Form */}
+        <div style={{ padding: '20px' }}>
+          <div style={{ marginBottom: 16 }}>
+            <label style={labelStyle}>Title</label>
+            <input value={title} onChange={(e) => setTitle(e.target.value)} style={inputStyle} />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+            <div>
+              <label style={labelStyle}>Date</label>
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Time</label>
+              <input value={time} onChange={(e) => setTime(e.target.value)} placeholder="e.g. 9:00 AM" style={inputStyle} />
+            </div>
+          </div>
+          <div style={{ marginBottom: 16 }}>
+            <label style={labelStyle}>Description</label>
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
+              placeholder="Add notes or context…"
+              style={{ ...inputStyle, resize: 'vertical' }} />
+          </div>
+          <div>
+            <label style={labelStyle}>Invite team members</label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 220, overflowY: 'auto' }}>
+              {roster.map((p) => {
+                const checked = attendees.includes(p.id);
+                return (
+                  <label key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 9, border: `1.5px solid ${checked ? p.tone : '#E6E9EF'}`, background: checked ? `${p.tone}18` : '#fff', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={checked} onChange={() => toggleAttendee(p.id)} style={{ display: 'none' }} />
+                    <span style={{ width: 28, height: 28, borderRadius: '50%', background: p.tone, color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{p.initials}</span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: '#101B2D' }}>{p.name}</div>
+                      <div style={{ fontSize: 11, color: '#69768B' }}>{p.role}</div>
+                    </div>
+                    {checked && (
+                      <span style={{ width: 20, height: 20, borderRadius: '50%', background: p.tone, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <Check size={12} color="#fff" strokeWidth={2.5} />
+                      </span>
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+        {/* Footer */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '12px 20px', borderTop: '1px solid #E6E9EF', position: 'sticky', bottom: 0, background: '#fff' }}>
+          <button onClick={onCancel} style={{ padding: '8px 14px', borderRadius: 9, border: '1.5px solid #E6E9EF', background: '#fff', color: '#33415A', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+            Cancel
+          </button>
+          <button onClick={() => onSave({ title, date, time, description, attendees })}
+            style={{ padding: '8px 14px', borderRadius: 9, border: 'none', background: '#162338', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+            Save changes
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Calendar() {
   useCopilot(copilot.cards, 'Calendar');
