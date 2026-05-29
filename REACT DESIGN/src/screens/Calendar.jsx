@@ -71,15 +71,41 @@ function formatDate(iso) {
   return `${MONTHS[m - 1]} ${d}, ${y}`;
 }
 
+function expandUserEvents(userEvents, visibleISOs) {
+  const result = {};
+  userEvents.forEach((ev) => {
+    const base    = new Date(ev.date + 'T00:00:00');
+    const baseDOW = base.getDay();
+    const baseDOM = base.getDate();
+    visibleISOs.forEach((iso) => {
+      const d = new Date(iso + 'T00:00:00');
+      if (d < base) return;
+      const matches =
+        ev.recurrence === 'none'    ? iso === ev.date :
+        ev.recurrence === 'daily'   ? true :
+        ev.recurrence === 'weekly'  ? d.getDay()  === baseDOW :
+        ev.recurrence === 'monthly' ? d.getDate() === baseDOM :
+        false;
+      if (matches) {
+        if (!result[iso]) result[iso] = [];
+        result[iso].push({ ...ev, date: iso });
+      }
+    });
+  });
+  return result;
+}
+
 const KIND_LABEL = {
   standup: 'Stand-up', sync: 'CISO Sync',
   deadline: 'Deadline', regulatory: 'Regulatory',
+  meeting: 'Meeting',
 };
 const KIND_COLOR = {
   standup:    { c: '#33415A', bg: '#EEF1F6' },
   sync:       { c: '#2563CE', bg: '#E8EFFC' },
   deadline:   { c: '#9A6207', bg: '#FBF1DD' },
   regulatory: { c: '#C0271F', bg: '#FCEBEA' },
+  meeting:    { c: '#2563CE', bg: '#E8EFFC' },
 };
 
 function ViewTabs({ activeView, onChange }) {
@@ -140,7 +166,7 @@ function EventChip({ ev, onClick }) {
       </div>
     );
   }
-  const isSync = ev.type === 'sync';
+  const isSync = ev.type === 'sync' || ev.type === 'meeting';
   return (
     <div onClick={onClick} role={onClick ? 'button' : undefined} style={{ ...baseStyle, display: 'flex', alignItems: 'center', gap: 5, fontSize: 10.5, borderRadius: 5, padding: '3px 6px', minWidth: 0, background: isSync ? '#e8effc' : '#eef1f6', color: isSync ? '#2c4f86' : '#33415A' }}>
       <span style={{ fontFamily: 'IBM Plex Mono, monospace', fontWeight: 600, flexShrink: 0 }}>{ev.time}</span>
