@@ -762,20 +762,27 @@ function CreateMeetingModal({ onSchedule, onCancel }) {
 export default function Calendar() {
   useCopilot(copilot.cards, 'Calendar');
 
-  const [activeView, setActiveView]       = useState('month');
-  const [selectedDay, setSelectedDay]     = useState(config.today);
-  const [selectedEvent, setSelectedEvent] = useState(null);
-  const [editingEvent, setEditingEvent]   = useState(null);
-  const [eventEdits, setEventEdits]       = useState({});
-  const [overlay, setOverlay]             = useState(false);
-  const [cursor, setCursor]               = useState({ y: config.year, m: config.month });
+  const [activeView, setActiveView]               = useState('month');
+  const [selectedDay, setSelectedDay]             = useState(config.today);
+  const [selectedEvent, setSelectedEvent]         = useState(null);
+  const [editingEvent, setEditingEvent]           = useState(null);
+  const [eventEdits, setEventEdits]               = useState({});
+  const [userEvents, setUserEvents]               = useState([]);
+  const [showCreateMeeting, setShowCreateMeeting] = useState(false);
+  const [overlay, setOverlay]                     = useState(false);
+  const [cursor, setCursor]                       = useState({ y: config.year, m: config.month });
 
   const viewDate = activeView === 'month'
     ? new Date(cursor.y, cursor.m, 1)
     : new Date(selectedDay + 'T00:00:00');
   const rawEvents = buildEventsRange(viewDate.getFullYear(), viewDate.getMonth());
+  const userOccurrences = expandUserEvents(userEvents, Object.keys(rawEvents));
+  const allRaw = { ...rawEvents };
+  Object.entries(userOccurrences).forEach(([iso, evList]) => {
+    allRaw[iso] = [...(allRaw[iso] || []), ...evList];
+  });
   const events = {};
-  Object.entries(rawEvents).forEach(([iso, evList]) => {
+  Object.entries(allRaw).forEach(([iso, evList]) => {
     events[iso] = evList.map((ev) =>
       eventEdits[ev.id] ? { ...ev, ...eventEdits[ev.id] } : ev
     );
@@ -830,10 +837,16 @@ export default function Calendar() {
   };
 
   const handleSave = (updates) => {
-    setEventEdits((prev) => ({
-      ...prev,
-      [editingEvent.id]: { ...prev[editingEvent.id], ...updates },
-    }));
+    if (editingEvent.type === 'meeting') {
+      setUserEvents((prev) =>
+        prev.map((ev) => ev.id === editingEvent.id ? { ...ev, ...updates } : ev)
+      );
+    } else {
+      setEventEdits((prev) => ({
+        ...prev,
+        [editingEvent.id]: { ...prev[editingEvent.id], ...updates },
+      }));
+    }
     setSelectedEvent(editingEvent);
     setEditingEvent(null);
   };
@@ -866,7 +879,9 @@ export default function Calendar() {
               <span style={{ position: 'absolute', top: 2, left: overlay ? 18 : 2, width: 18, height: 18, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,.2)', transition: '.16s' }} />
             </button>
           </label>
-          <button style={{ display: 'inline-flex', alignItems: 'center', gap: 7, height: 38, padding: '0 14px', background: '#162338', color: '#fff', border: 'none', borderRadius: 9, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+          <button
+            onClick={() => setShowCreateMeeting(true)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 7, height: 38, padding: '0 14px', background: '#162338', color: '#fff', border: 'none', borderRadius: 9, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
             <Plus size={15} strokeWidth={2.2} /> Schedule meeting
           </button>
         </div>
@@ -955,6 +970,15 @@ export default function Calendar() {
           event={editingEvent}
           onSave={handleSave}
           onCancel={handleEditCancel}
+        />
+      )}
+      {showCreateMeeting && (
+        <CreateMeetingModal
+          onSchedule={(newEvent) => {
+            setUserEvents((prev) => [...prev, newEvent]);
+            setShowCreateMeeting(false);
+          }}
+          onCancel={() => setShowCreateMeeting(false)}
         />
       )}
     </div>
