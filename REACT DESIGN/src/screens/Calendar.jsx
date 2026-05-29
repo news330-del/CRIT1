@@ -71,6 +71,43 @@ function formatDate(iso) {
   return `${MONTHS[m - 1]} ${d}, ${y}`;
 }
 
+const KIND_LABEL = {
+  standup: 'Stand-up', sync: 'CISO Sync',
+  deadline: 'Deadline', regulatory: 'Regulatory',
+};
+const KIND_COLOR = {
+  standup:    { c: '#33415A', bg: '#EEF1F6' },
+  sync:       { c: '#2563CE', bg: '#E8EFFC' },
+  deadline:   { c: '#9A6207', bg: '#FBF1DD' },
+  regulatory: { c: '#C0271F', bg: '#FCEBEA' },
+};
+
+function ViewTabs({ activeView, onChange }) {
+  return (
+    <div style={{ display: 'flex', borderRadius: 9, border: '1px solid #E6E9EF', overflow: 'hidden' }}>
+      {['Month', 'Week', 'Day'].map((label, i) => {
+        const v = label.toLowerCase();
+        return (
+          <button
+            key={v}
+            onClick={() => onChange(v)}
+            style={{
+              height: 34, padding: '0 14px',
+              background: activeView === v ? '#162338' : '#fff',
+              color: activeView === v ? '#fff' : '#33415A',
+              border: 'none',
+              borderRight: i < 2 ? '1px solid #E6E9EF' : 'none',
+              fontSize: 12.5, fontWeight: 600, cursor: 'pointer',
+            }}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function dayBands(dayNum) {
   return overlayTeam
     .map((id, i) => ({ id, show: ((dayNum * 7 + i * 11) % 5) < 2 }))
@@ -285,34 +322,93 @@ function CalCell({ d, cursor, todayISO, events, overlay }) {
 export default function Calendar() {
   useCopilot(copilot.cards, 'Calendar');
 
-  const [overlay, setOverlay] = useState(false);
-  const [cursor, setCursor] = useState({ y: config.year, m: config.month });
+  const [activeView, setActiveView]       = useState('month');
+  const [selectedDay, setSelectedDay]     = useState(config.today);
+  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [editingEvent, setEditingEvent]   = useState(null);
+  const [eventEdits, setEventEdits]       = useState({});
+  const [overlay, setOverlay]             = useState(false);
+  const [cursor, setCursor]               = useState({ y: config.year, m: config.month });
 
-  const events = buildEvents(cursor.y, cursor.m);
+  const viewDate = activeView === 'month'
+    ? new Date(cursor.y, cursor.m, 1)
+    : new Date(selectedDay + 'T00:00:00');
+  const rawEvents = buildEventsRange(viewDate.getFullYear(), viewDate.getMonth());
+  const events = {};
+  Object.entries(rawEvents).forEach(([iso, evList]) => {
+    events[iso] = evList.map((ev) =>
+      eventEdits[ev.id] ? { ...ev, ...eventEdits[ev.id] } : ev
+    );
+  });
+
   const todayISO = config.today;
 
-  const first = new Date(cursor.y, cursor.m, 1);
-  const gridStart = new Date(cursor.y, cursor.m, 1 - first.getDay());
-  const cells = [];
-  for (let i = 0; i < 42; i++) {
-    const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
-    cells.push(d);
+  const shift = (delta) => {
+    if (activeView === 'month') {
+      setCursor((c) => {
+        const d = new Date(c.y, c.m + delta, 1);
+        return { y: d.getFullYear(), m: d.getMonth() };
+      });
+    } else if (activeView === 'week') {
+      setSelectedDay((iso) => {
+        const d = new Date(iso + 'T00:00:00');
+        d.setDate(d.getDate() + delta * 7);
+        return toISO(d);
+      });
+    } else {
+      setSelectedDay((iso) => {
+        const d = new Date(iso + 'T00:00:00');
+        d.setDate(d.getDate() + delta);
+        return toISO(d);
+      });
+    }
+  };
+
+  const goToday = () => {
+    setCursor({ y: config.year, m: config.month });
+    setSelectedDay(config.today);
+  };
+
+  let toolbarTitle;
+  if (activeView === 'month') {
+    toolbarTitle = `${MONTHS[cursor.m]} ${cursor.y}`;
+  } else if (activeView === 'day') {
+    const d = new Date(selectedDay + 'T00:00:00');
+    toolbarTitle = `${WEEKDAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+  } else {
+    const anchor = new Date(selectedDay + 'T00:00:00');
+    const sun = new Date(anchor); sun.setDate(anchor.getDate() - anchor.getDay());
+    const sat = new Date(sun);   sat.setDate(sun.getDate() + 6);
+    toolbarTitle = `${MONTHS[sun.getMonth()]} ${sun.getDate()}–${sat.getDate()}, ${sun.getFullYear()}`;
   }
 
-  const shift = (delta) => setCursor((c) => {
-    const d = new Date(c.y, c.m + delta, 1);
-    return { y: d.getFullYear(), m: d.getMonth() };
-  });
+  const handleEventClick = (ev) => setSelectedEvent(ev);
+
+  const handleEdit = () => {
+    setEditingEvent(selectedEvent);
+    setSelectedEvent(null);
+  };
+
+  const handleSave = (updates) => {
+    setEventEdits((prev) => ({
+      ...prev,
+      [editingEvent.id]: { ...prev[editingEvent.id], ...updates },
+    }));
+    setSelectedEvent(editingEvent);
+    setEditingEvent(null);
+  };
+
+  const handleEditCancel = () => {
+    setSelectedEvent(editingEvent);
+    setEditingEvent(null);
+  };
 
   return (
     <div style={{ padding: '26px 30px 24px' }}>
       {/* Page head */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20 }}>
         <div>
-          <div style={{
-            fontSize: 11, fontWeight: 600, textTransform: 'uppercase',
-            letterSpacing: '0.13em', color: '#69768B', marginBottom: 5,
-          }}>
+          <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.13em', color: '#69768B', marginBottom: 5 }}>
             Master schedule · CRIT-2026-0147
           </div>
           <h1 style={{ fontSize: 27, fontWeight: 700, letterSpacing: '-0.02em', color: '#101B2D', margin: '0 0 6px' }}>
@@ -323,102 +419,43 @@ export default function Calendar() {
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4 }}>
-          {/* Toggle */}
-          <label style={{
-            display: 'inline-flex', alignItems: 'center', gap: 9,
-            height: 38, padding: '0 13px',
-            border: '1px solid #D9DEE7', borderRadius: 9, background: '#fff',
-            cursor: 'pointer',
-          }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 9, height: 38, padding: '0 13px', border: '1px solid #D9DEE7', borderRadius: 9, background: '#fff', cursor: 'pointer' }}>
             <span style={{ fontSize: 12.5, fontWeight: 600, color: '#33415A' }}>Team calendars</span>
-            <button
-              onClick={() => setOverlay((o) => !o)}
-              role="switch"
-              aria-checked={overlay}
-              style={{
-                width: 38, height: 22, borderRadius: 12,
-                background: overlay ? '#DD7A36' : '#d4dae3',
-                position: 'relative', transition: '.16s',
-                flexShrink: 0, border: 'none', cursor: 'pointer',
-              }}
-            >
-              <span style={{
-                position: 'absolute', top: 2,
-                left: overlay ? 18 : 2,
-                width: 18, height: 18, borderRadius: '50%',
-                background: '#fff',
-                boxShadow: '0 1px 2px rgba(0,0,0,.2)',
-                transition: '.16s',
-              }} />
+            <button onClick={() => setOverlay((o) => !o)} role="switch" aria-checked={overlay}
+              style={{ width: 38, height: 22, borderRadius: 12, background: overlay ? '#DD7A36' : '#d4dae3', position: 'relative', transition: '.16s', flexShrink: 0, border: 'none', cursor: 'pointer' }}>
+              <span style={{ position: 'absolute', top: 2, left: overlay ? 18 : 2, width: 18, height: 18, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,.2)', transition: '.16s' }} />
             </button>
           </label>
-          <button style={{
-            display: 'inline-flex', alignItems: 'center', gap: 7,
-            height: 38, padding: '0 14px',
-            background: '#162338', color: '#fff',
-            border: 'none', borderRadius: 9,
-            fontSize: 13, fontWeight: 600, cursor: 'pointer',
-          }}>
-            <Plus size={15} strokeWidth={2.2} />
-            Schedule meeting
+          <button style={{ display: 'inline-flex', alignItems: 'center', gap: 7, height: 38, padding: '0 14px', background: '#162338', color: '#fff', border: 'none', borderRadius: 9, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+            <Plus size={15} strokeWidth={2.2} /> Schedule meeting
           </button>
         </div>
       </div>
 
       {/* Toolbar */}
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        gap: 16, marginBottom: 14, flexWrap: 'wrap',
-      }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginBottom: 14, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <button
-            onClick={() => shift(-1)}
-            style={{
-              width: 34, height: 34, borderRadius: 8,
-              border: '1px solid #E6E9EF', background: '#fff',
-              display: 'grid', placeItems: 'center', cursor: 'pointer',
-            }}
-          >
+          <button onClick={() => shift(-1)} style={{ width: 34, height: 34, borderRadius: 8, border: '1px solid #E6E9EF', background: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer' }}>
             <ChevronLeft size={18} color="#69768B" />
           </button>
-          <div style={{
-            fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em',
-            minWidth: 140, textAlign: 'center',
-          }}>
-            {MONTHS[cursor.m]} {cursor.y}
+          <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em', minWidth: 200, textAlign: 'center' }}>
+            {toolbarTitle}
           </div>
-          <button
-            onClick={() => shift(1)}
-            style={{
-              width: 34, height: 34, borderRadius: 8,
-              border: '1px solid #E6E9EF', background: '#fff',
-              display: 'grid', placeItems: 'center', cursor: 'pointer',
-            }}
-          >
+          <button onClick={() => shift(1)} style={{ width: 34, height: 34, borderRadius: 8, border: '1px solid #E6E9EF', background: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer' }}>
             <ChevronRight size={18} color="#69768B" />
           </button>
-          <button
-            onClick={() => setCursor({ y: config.year, m: config.month })}
-            style={{
-              height: 32, padding: '0 12px',
-              border: '1px solid #E6E9EF', background: '#fff',
-              borderRadius: 8, fontSize: 12.5, fontWeight: 600,
-              color: '#33415A', cursor: 'pointer',
-            }}
-          >
+          <button onClick={goToday} style={{ height: 32, padding: '0 12px', border: '1px solid #E6E9EF', background: '#fff', borderRadius: 8, fontSize: 12.5, fontWeight: 600, color: '#33415A', cursor: 'pointer' }}>
             Today
           </button>
+          <ViewTabs activeView={activeView} onChange={setActiveView} />
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
           {[
-            { cls: 'meet', color: '#3A6098', label: 'Stand-up / sync' },
-            { cls: 'dl',   color: '#9A6207', label: 'Task deadline' },
-            { cls: 'reg',  color: '#C0271F', label: 'Regulatory' },
+            { color: '#3A6098', label: 'Stand-up / sync' },
+            { color: '#9A6207', label: 'Task deadline' },
+            { color: '#C0271F', label: 'Regulatory' },
           ].map(({ color, label }) => (
-            <span key={label} style={{
-              display: 'inline-flex', alignItems: 'center', gap: 7,
-              fontSize: 11.5, color: '#69768B', fontWeight: 500,
-            }}>
+            <span key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 11.5, color: '#69768B', fontWeight: 500 }}>
               <span style={{ width: 9, height: 9, borderRadius: 3, background: color, flexShrink: 0 }} />
               {label}
             </span>
@@ -428,22 +465,12 @@ export default function Calendar() {
 
       {/* Overlay legend */}
       {overlay && (
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap',
-          background: '#fff', border: '1px solid #E6E9EF',
-          borderRadius: 10, padding: '9px 14px', marginBottom: 14,
-        }}>
-          <span style={{
-            fontSize: 11, fontWeight: 700, textTransform: 'uppercase',
-            letterSpacing: '.07em', color: '#69768B',
-          }}>Work calendars overlaid:</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', background: '#fff', border: '1px solid #E6E9EF', borderRadius: 10, padding: '9px 14px', marginBottom: 14 }}>
+          <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.07em', color: '#69768B' }}>Work calendars overlaid:</span>
           {overlayTeam.map((id) => {
             const p = by(id);
             return (
-              <span key={id} style={{
-                display: 'inline-flex', alignItems: 'center', gap: 7,
-                fontSize: 12, color: '#33415A', fontWeight: 500,
-              }}>
+              <span key={id} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 12, color: '#33415A', fontWeight: 500 }}>
                 <span style={{ width: 11, height: 11, borderRadius: 3, background: p.tone }} />
                 {p.name.split(' ')[0]}
               </span>
@@ -452,53 +479,44 @@ export default function Calendar() {
         </div>
       )}
 
-      {/* Grid */}
-      <div style={{
-        background: '#fff',
-        border: '1px solid #E6E9EF',
-        borderRadius: 14,
-        boxShadow: '0 1px 2px rgba(16,27,45,.04), 0 4px 14px rgba(16,27,45,.05)',
-        overflow: 'hidden',
-      }}>
-        {/* Weekday headers */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(7, 1fr)',
-          background: '#fafbfc',
-          borderBottom: '1px solid #E6E9EF',
-        }}>
-          {WEEKDAYS.map((w) => (
-            <div key={w} style={{
-              padding: '10px 12px',
-              fontSize: 10.5,
-              textTransform: 'uppercase',
-              letterSpacing: '.1em',
-              color: '#69768B',
-              fontWeight: 700,
-            }}>
-              {w}
-            </div>
-          ))}
-        </div>
-        {/* Cells */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(7, 1fr)',
-          gridAutoRows: 'minmax(116px, auto)',
-        }}>
-          {cells.map((d, i) => (
-            <CalCell
-              key={i}
-              d={d}
-              cursor={cursor}
-              todayISO={todayISO}
-              events={events}
-              overlay={overlay}
-            />
-          ))}
-        </div>
-      </div>
+      {/* View content */}
+      {activeView === 'month' && (
+        <MonthView
+          cursor={cursor} todayISO={todayISO} events={events} overlay={overlay}
+          onEventClick={handleEventClick}
+          onMoreClick={(iso) => { setSelectedDay(iso); setActiveView('day'); }}
+        />
+      )}
+      {activeView === 'week' && (
+        <WeekView
+          selectedDay={selectedDay} todayISO={todayISO} events={events}
+          onEventClick={handleEventClick}
+          onDayClick={(iso) => { setSelectedDay(iso); setActiveView('day'); }}
+        />
+      )}
+      {activeView === 'day' && (
+        <DayView
+          selectedDay={selectedDay} todayISO={todayISO} events={events}
+          onEventClick={handleEventClick}
+        />
+      )}
+
       <div style={{ height: 24 }} />
+
+      {selectedEvent && (
+        <EventDetailModal
+          event={selectedEvent}
+          onClose={() => setSelectedEvent(null)}
+          onEdit={handleEdit}
+        />
+      )}
+      {editingEvent && (
+        <EventEditModal
+          event={editingEvent}
+          onSave={handleSave}
+          onCancel={handleEditCancel}
+        />
+      )}
     </div>
   );
 }
