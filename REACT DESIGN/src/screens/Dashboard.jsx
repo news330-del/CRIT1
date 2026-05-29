@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Shield, AlertTriangle, FileText, ArrowRight, Plus,
-  Clock, MessageSquare, AlertCircle, Radio,
+  Clock, MessageSquare, AlertCircle, Radio, X,
 } from 'lucide-react';
 import { activeIncident, deadlines, roster, by, copilot as defaultCopilot, dashboard } from '../data';
 import { useTicker, fmtElapsed, fmtCountdown } from '../lib/time';
@@ -29,8 +29,142 @@ const KIND_STYLE = {
   review:   { c: '#2563CE', bg: '#E8EFFC', label: 'Review' },
 };
 
+const ITEM_ROUTES = {
+  'trigger-soc': { path: '/trigger',         label: 'Open Trigger Screen' },
+  'in-legal':    { path: '/project',          label: 'Open Project' },
+  'in-cisa':     { path: '/calendar',         label: 'Open Calendar' },
+  'in-comms':    { path: '/communications',   label: 'Open Communications' },
+};
+
+// ── InboxDetailModal ──────────────────────────────────────────────────────────
+function InboxDetailModal({ item, onClose }) {
+  const k = KIND_STYLE[item.kind];
+  const route = ITEM_ROUTES[item.id];
+
+  useEffect(() => {
+    const handler = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [onClose]);
+
+  return (
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0,
+        background: 'rgba(16,27,45,0.45)',
+        zIndex: 1000,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          background: 'white', borderRadius: 14,
+          width: 480, maxWidth: '90vw',
+          boxShadow: '0 20px 60px rgba(16,27,45,0.25)',
+          border: '1px solid #E6E9EF',
+          overflow: 'hidden',
+        }}
+      >
+        {/* Header */}
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          padding: '14px 16px',
+          borderBottom: '1px solid #E6E9EF',
+          background: item.flagged ? '#FFF5F5' : 'white',
+          borderLeft: item.flagged ? '4px solid #C0271F' : '4px solid transparent',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{
+              display: 'inline-flex', alignItems: 'center', gap: 4,
+              padding: '2px 7px', borderRadius: 5,
+              background: k.bg, color: k.c,
+              fontSize: 10.5, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase',
+            }}>
+              {item.flagged && <AlertCircle size={10} />}
+              {k.label}
+            </span>
+            {item.flagged && (
+              <span style={{ fontSize: 11.5, color: '#C0271F', fontWeight: 700 }}>
+                ● Flagged
+              </span>
+            )}
+          </div>
+          <button
+            onClick={onClose}
+            style={{
+              background: 'none', border: 'none', cursor: 'pointer',
+              color: '#69768B', padding: 4, borderRadius: 6,
+              display: 'flex', alignItems: 'center',
+            }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div style={{ padding: '16px 20px' }}>
+          <h3 style={{
+            fontSize: 16, fontWeight: 700, color: '#101B2D',
+            margin: '0 0 10px', lineHeight: 1.3,
+          }}>
+            {item.title}
+          </h3>
+          <div style={{ display: 'flex', gap: 16, marginBottom: 14 }}>
+            <span style={{ fontSize: 12, color: '#69768B' }}>
+              <strong style={{ color: '#52677F' }}>From:</strong> {item.from}
+            </span>
+            <span style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 12, color: '#69768B' }}>
+              {item.time}
+            </span>
+          </div>
+          <p style={{
+            fontSize: 14, color: '#33415A', lineHeight: 1.6, margin: 0,
+            padding: '12px 14px',
+            background: '#F9FAFB', borderRadius: 8, border: '1px solid #E6E9EF',
+          }}>
+            {item.preview}
+          </p>
+        </div>
+
+        {/* Footer */}
+        <div style={{
+          display: 'flex', justifyContent: 'flex-end', gap: 8,
+          padding: '12px 20px', borderTop: '1px solid #E6E9EF',
+        }}>
+          <button
+            onClick={onClose}
+            style={{
+              padding: '8px 14px', borderRadius: 9,
+              border: '1.5px solid #E6E9EF', background: 'white',
+              color: '#33415A', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+            }}
+          >
+            Close
+          </button>
+          {route && (
+            <Link
+              to={route.path}
+              onClick={onClose}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 6,
+                padding: '8px 14px', borderRadius: 9,
+                background: '#2563CE', color: 'white',
+                fontSize: 13, fontWeight: 600, textDecoration: 'none',
+              }}
+            >
+              {route.label} <ArrowRight size={13} strokeWidth={2} />
+            </Link>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── InboxPanel ────────────────────────────────────────────────────────────────
-function InboxPanel() {
+function InboxPanel({ onItemClick }) {
   return (
     <section style={{
       background: 'white',
@@ -60,8 +194,23 @@ function InboxPanel() {
         {inbox.map((it) => {
           const k = KIND_STYLE[it.kind];
           const isFlag = it.flagged;
-          const inner = (
-            <>
+
+          return (
+            <button
+              key={it.id}
+              onClick={() => onItemClick(it)}
+              style={{
+                display: 'block', width: '100%', textAlign: 'left',
+                padding: '12px 16px',
+                borderTop: 'none', borderRight: 'none',
+                borderBottom: '1px solid #E6E9EF',
+                borderLeft: isFlag ? '3px solid #C0271F' : '3px solid transparent',
+                background: isFlag ? '#FFF5F5' : 'transparent',
+                cursor: 'pointer',
+                color: 'inherit',
+                fontFamily: 'inherit',
+              }}
+            >
               {/* Row 1: chip + time */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
                 <span style={{
@@ -73,9 +222,7 @@ function InboxPanel() {
                   {isFlag && <AlertCircle size={10} />}
                   {k.label}
                 </span>
-                <span style={{
-                  fontFamily: 'IBM Plex Mono, monospace', fontSize: 10.5, color: '#69768B',
-                }}>
+                <span style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 10.5, color: '#69768B' }}>
                   {it.time}
                 </span>
               </div>
@@ -87,44 +234,19 @@ function InboxPanel() {
               <div style={{ fontSize: 12.5, color: '#52677F', marginBottom: 6, lineHeight: 1.45 }}>
                 {it.preview}
               </div>
-              {/* Row 4: from + opens link */}
+              {/* Row 4: from + opens hint */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: 11.5, color: '#69768B' }}>from: {it.from}</span>
-                {it.opens && (
+                {ITEM_ROUTES[it.id] && (
                   <span style={{
                     display: 'inline-flex', alignItems: 'center', gap: 3,
                     fontSize: 11.5, color: '#2563CE', fontWeight: 600,
                   }}>
-                    Opens {it.opens} <ArrowRight size={11} strokeWidth={2} />
+                    {ITEM_ROUTES[it.id].label} <ArrowRight size={11} strokeWidth={2} />
                   </span>
                 )}
               </div>
-            </>
-          );
-
-          const itemStyle = {
-            display: 'block', width: '100%', textAlign: 'left',
-            padding: '12px 16px',
-            borderBottom: '1px solid #E6E9EF',
-            background: isFlag ? '#FFF5F5' : 'transparent',
-            borderLeft: isFlag ? '3px solid #C0271F' : '3px solid transparent',
-            cursor: isFlag ? 'pointer' : 'default',
-            textDecoration: 'none',
-            color: 'inherit',
-          };
-
-          if (isFlag) {
-            return (
-              <Link key={it.id} to="/trigger" style={itemStyle}>
-                {inner}
-              </Link>
-            );
-          }
-
-          return (
-            <div key={it.id} style={itemStyle}>
-              {inner}
-            </div>
+            </button>
           );
         })}
       </div>
@@ -724,6 +846,7 @@ function IncidentOverview() {
 // ── Dashboard ──────────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const { setCopilotState } = useCopilot();
+  const [selectedItem, setSelectedItem] = useState(null);
 
   useEffect(() => {
     setCopilotState({
@@ -741,12 +864,16 @@ export default function Dashboard() {
       {/* Hero row: crisis card + inbox side by side */}
       <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', marginBottom: 16 }}>
         <ActiveCrisisCard />
-        <InboxPanel />
+        <InboxPanel onItemClick={setSelectedItem} />
       </div>
 
       <ReadoutTiles />
 
       <IncidentOverview />
+
+      {selectedItem && (
+        <InboxDetailModal item={selectedItem} onClose={() => setSelectedItem(null)} />
+      )}
     </div>
   );
 }
