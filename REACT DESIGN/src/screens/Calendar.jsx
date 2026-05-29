@@ -358,11 +358,113 @@ function EventDetailModal({ event, onClose, onEdit }) {
   );
 }
 
-// ── WeekView placeholder (filled in Task 4) ───────────────────────────────────
-function WeekView() { return null; }
+// ── WeekView ──────────────────────────────────────────────────────────────────
+function WeekView({ selectedDay, todayISO, events, onEventClick, onDayClick }) {
+  const anchor = new Date(selectedDay + 'T00:00:00');
+  const sunday = new Date(anchor);
+  sunday.setDate(anchor.getDate() - anchor.getDay());
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(sunday);
+    d.setDate(sunday.getDate() + i);
+    return d;
+  });
 
-// ── DayView placeholder (filled in Task 4) ────────────────────────────────────
-function DayView() { return null; }
+  return (
+    <div style={{ background: '#fff', border: '1px solid #E6E9EF', borderRadius: 14, boxShadow: '0 1px 2px rgba(16,27,45,.04), 0 4px 14px rgba(16,27,45,.05)', overflow: 'hidden' }}>
+      {/* Header row */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', borderBottom: '1px solid #E6E9EF', background: '#fafbfc' }}>
+        {days.map((d, i) => {
+          const iso = toISO(d);
+          const isToday = iso === todayISO;
+          return (
+            <button key={i} onClick={() => onDayClick(iso)}
+              style={{ padding: '12px 10px', textAlign: 'center', border: 'none', borderRight: i < 6 ? '1px solid #E6E9EF' : 'none', background: 'none', cursor: 'pointer' }}>
+              <div style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.08em', color: isToday ? '#DD7A36' : '#69768B', marginBottom: 6 }}>
+                {WEEKDAYS[d.getDay()]}
+              </div>
+              <div style={{ width: 32, height: 32, borderRadius: '50%', background: isToday ? '#DD7A36' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto', fontSize: 16, fontWeight: 700, color: isToday ? '#fff' : '#33415A' }}>
+                {d.getDate()}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      {/* Body columns */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', minHeight: 280 }}>
+        {days.map((d, i) => {
+          const iso = toISO(d);
+          const dayEvs = events[iso] || [];
+          return (
+            <div key={i} style={{ borderRight: i < 6 ? '1px solid #E6E9EF' : 'none', padding: '10px 8px', display: 'flex', flexDirection: 'column', gap: 5 }}>
+              {dayEvs.length === 0
+                ? <span style={{ fontSize: 11, color: '#D0D7E2', textAlign: 'center', paddingTop: 20 }}>—</span>
+                : dayEvs.map((ev, ei) => <EventChip key={ei} ev={ev} onClick={() => onEventClick(ev)} />)
+              }
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ── DayView ───────────────────────────────────────────────────────────────────
+function DayView({ selectedDay, todayISO, events, onEventClick }) {
+  const iso = selectedDay;
+  const dayEvs = events[iso] || [];
+  const d = new Date(iso + 'T00:00:00');
+  const isToday = iso === todayISO;
+
+  return (
+    <div style={{ background: '#fff', border: '1px solid #E6E9EF', borderRadius: 14, boxShadow: '0 1px 2px rgba(16,27,45,.04), 0 4px 14px rgba(16,27,45,.05)', overflow: 'hidden' }}>
+      {/* Day header */}
+      <div style={{ padding: '16px 20px', borderBottom: '1px solid #E6E9EF', background: '#fafbfc', display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div style={{ width: 48, height: 48, borderRadius: '50%', background: isToday ? '#DD7A36' : '#EEF1F6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 700, color: isToday ? '#fff' : '#33415A', flexShrink: 0 }}>
+          {d.getDate()}
+        </div>
+        <div>
+          <div style={{ fontSize: 18, fontWeight: 700, color: '#101B2D' }}>
+            {WEEKDAYS[d.getDay()]}, {MONTHS[d.getMonth()]} {d.getDate()}, {d.getFullYear()}
+          </div>
+          <div style={{ fontSize: 12, color: '#69768B', marginTop: 2 }}>
+            {dayEvs.length} event{dayEvs.length !== 1 ? 's' : ''} scheduled
+          </div>
+        </div>
+      </div>
+      {/* Event list */}
+      <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {dayEvs.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '40px 0', color: '#9AA6B8', fontSize: 13 }}>
+            No events scheduled for this day
+          </div>
+        ) : dayEvs.map((ev, ei) => (
+          <button key={ei} onClick={() => onEventClick(ev)}
+            style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', borderRadius: 10, border: '1px solid #E6E9EF', background: '#fff', cursor: 'pointer', textAlign: 'left', width: '100%', boxShadow: '0 1px 3px rgba(16,27,45,.04)', fontFamily: 'inherit' }}>
+            <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 13, fontWeight: 600, color: '#101B2D', flexShrink: 0, minWidth: 64 }}>
+              {ev.time || '—'}
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 14, fontWeight: 600, color: '#101B2D', marginBottom: 3 }}>{ev.title}</div>
+              {ev.attendees && ev.attendees.length > 0 && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  {ev.attendees.slice(0, 5).map((id) => {
+                    const p = by(id);
+                    return p ? (
+                      <span key={id} style={{ width: 20, height: 20, borderRadius: '50%', background: p.tone, color: '#fff', fontSize: 8.5, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{p.initials}</span>
+                    ) : null;
+                  })}
+                  {ev.attendees.length > 5 && <span style={{ fontSize: 11, color: '#69768B' }}>+{ev.attendees.length - 5}</span>}
+                </div>
+              )}
+            </div>
+            {ev.zoom && <span style={{ fontSize: 9.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em', background: '#2563CE', color: '#fff', borderRadius: 4, padding: '2px 6px', flexShrink: 0 }}>Zoom</span>}
+            {ev.type === 'regulatory' && <Shield size={14} style={{ color: '#C0271F', flexShrink: 0 }} />}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 // ── EventEditModal placeholder (filled in Task 5) ────────────────────────────
 function EventEditModal() { return null; }
