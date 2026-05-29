@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { Shield, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
-import { calendar } from '../data';
+import { useState, useEffect } from 'react';
+import { Shield, ChevronLeft, ChevronRight, Plus, X, Video, Check } from 'lucide-react';
+import { calendar, roster } from '../data';
 import { by } from '../data';
 import { useCopilot } from '../components/Layout';
 import { STATUS } from '../lib/tokens';
@@ -23,17 +23,52 @@ function buildEvents(year, month) {
     const dow = d.getDay();
     const iso = toISO(d);
     if (recurring.sync.days.includes(dow)) {
-      push(iso, { type: 'sync', title: recurring.sync.title, time: recurring.sync.time, zoom: true });
+      push(iso, {
+        type: 'sync', title: recurring.sync.title,
+        time: recurring.sync.time, zoom: true,
+        date: iso, id: `sync-${iso}`,
+        attendees: ['dana', 'robert', 'priya'],
+      });
     }
     if (recurring.standup.days.includes(dow)) {
-      push(iso, { type: 'standup', title: recurring.standup.title, time: recurring.standup.time, zoom: true });
+      push(iso, {
+        type: 'standup', title: recurring.standup.title,
+        time: recurring.standup.time, zoom: true,
+        date: iso, id: `standup-${iso}`,
+        attendees: ['priya', 'tom', 'aisha', 'liang', 'sarah', 'carlos', 'jenna'],
+      });
     }
   }
-  deadlines.forEach((dl) => push(dl.date, { type: 'deadline', ...dl }));
-  regulatory.forEach((rg) => push(rg.date, { type: 'regulatory', ...rg }));
+  deadlines.forEach((dl) => push(dl.date, {
+    type: 'deadline', ...dl,
+    date: dl.date,
+    id: `dl-${dl.date}-${dl.title.replace(/\s+/g, '-').toLowerCase().slice(0, 20)}`,
+    attendees: dl.owner ? [dl.owner] : [],
+  }));
+  regulatory.forEach((rg) => push(rg.date, {
+    type: 'regulatory', ...rg,
+    date: rg.date, id: `reg-${rg.date}`,
+    attendees: ['sarah'],
+  }));
   const rank = { regulatory: 0, deadline: 1, sync: 2, standup: 3 };
   Object.values(map).forEach((arr) => arr.sort((a, b) => rank[a.type] - rank[b.type]));
   return map;
+}
+
+function buildEventsRange(year, month) {
+  const prevM = month === 0 ? { y: year - 1, m: 11 } : { y: year, m: month - 1 };
+  const nextM = month === 11 ? { y: year + 1, m: 0 } : { y: year, m: month + 1 };
+  return {
+    ...buildEvents(prevM.y, prevM.m),
+    ...buildEvents(year, month),
+    ...buildEvents(nextM.y, nextM.m),
+  };
+}
+
+function formatDate(iso) {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${MONTHS[m - 1]} ${d}, ${y}`;
 }
 
 function dayBands(dayNum) {
