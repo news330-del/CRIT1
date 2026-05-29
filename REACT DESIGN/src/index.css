@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes pulse {
+  0%   { box-shadow: 0 0 0 0 #e0564b66; }
+  70%  { box-shadow: 0 0 0 7px #e0564b00; }
+  100% { box-shadow: 0 0 0 0 #e0564b00; }
+}
+
+@keyframes riskpulse {
+  0%, 100% { box-shadow: 0 0 0 0 #c0271f00; }
+  50%       { box-shadow: 0 0 0 3px #c0271f1f; }
+}
+
+@keyframes shine {
+  0%       { transform: translateX(-100%); }
+  55%, 100% { transform: translateX(220%); }
+}

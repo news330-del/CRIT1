@@ -1,0 +1,303 @@
+2026-05-29 — Tasks 5.1 + 5.2 (Verify production build + netlify.toml) complete.
+  - netlify.toml: added SPA redirect rule (/* → /index.html, status 200) at repo root
+  - vite.config.js: base confirmed as '/' (default)
+  - npm run build succeeds cleanly (2214 modules, no errors, only expected chunk-size advisory)
+  - dist/ produced; all routes functional via client-side routing; Plex fonts load from Google Fonts CDN
+  - Project is deployment-ready: drag dist/ to Netlify
+2026-05-29 — Task 4.10c (Dashboard IncidentOverview table) complete.
+  - src/screens/Dashboard.jsx: replaced #db-overview-slot placeholder with IncidentOverview component
+  - Card header: Radio icon + "Incident overview" + "5 total · 1 active crisis · 2 monitored · 2 resolved"
+  - 5-col CSS grid table (Incident | Severity | Status | Owner | Updated)
+  - Active row: pulsing red dot + mono CRIT-2026-0147 + title, Tier 1 chip, "Active crisis" badge (red, pulsing dot), Dana avatar + "Dana W.", "just now"
+  - 4 otherIncidents rows: mono id + title, TierChip, StatusChip, owner Avatar + "First L.", updated time
+  - npm run build succeeds (2214 modules, no errors)
+2026-05-29 — Task 4.10b (Dashboard InboxPanel + ReadoutTiles) complete.
+  - src/screens/Dashboard.jsx: replaced #db-inbox-slot and #db-tiles-slot placeholders with real content
+  - InboxPanel: card with "CRIT1 Inbox" header + 4 inbox items; SOC trigger (flagged=true) has red border+bg + AlertCircle icon + <Link to="/trigger">; kind chips: Trigger=red, Action=blue, Deadline=amber, Review=violet; each row has kind chip+time, title, preview, from+opens link
+  - ReadoutTiles: 2-col CSS grid; Tasks completed (fraction+bar+footer), Open questions (count+FactChip mini-chips+link), Comms drafts (span 2, colored dot+name+DeliveryChip), Upcoming sessions (span 2, mono time+name+Avatar), Repository activity (span 2, Avatar+action+mono path+time)
+  - npm run build succeeds (2214 modules, no errors)
+2026-05-29 — Task 4.10a (Dashboard hero — ActiveCrisisCard) complete.
+  - src/screens/Dashboard.jsx: page shell with PageHead + ActiveCrisisCard hero + placeholder slots for 4.10b/c
+  - PageHead: eyebrow "Crisis Manager workspace" / H1 "Good morning, Dana" / sub; Situation report (ghost) + Declare incident (accent) buttons
+  - ActiveCrisisCard: red left stripe (4px gradient), Tier 1 chip + pulsing live dot + incident ID (mono) + title + org meta + summary + escalation note
+  - Right clock column: 220px bg panel with "Time since elevation" label + large mono useTicker(elevatedSecondsAgo, 1) + classification + 2 CISA deadline chips (shield icon + label + fmtCountdown ticking)
+  - 3-col block grid: Compromised identity (amber bg, MR avatar with red alert dot, name/role/detail) · Affected systems (per-state colored row with dot/id/label/badge) · Command (5-person list, Dana ring + amber highlight, first+last-initial format)
+  - Footer: Clock icon + "Elevated 14h ago · Commander Dana · Lead Priya" + accent "Open War Room →" Link to /war-room
+  - Placeholder divs id=db-inbox-slot / db-tiles-slot / db-overview-slot for 4.10b/c
+  - App.jsx: / route wired to Dashboard component
+  - npm run build succeeds (2214 modules, no errors)
+2026-05-29 — Task 4.9 (InitialAssessment.jsx) complete.
+  - src/screens/InitialAssessment.jsx: full Initial Assessment screen
+  - PageHead: eyebrow "Incident setup · Crisis Manager + CISO" / H1 "Initial Assessment" / sub
+  - Selector card: 3 TierCard buttons with colored left bar, "Co-pilot recommended" sparkle chip on Tier 1, radio button filled with tier color when selected, tier description; Tier 1 selected by default
+  - Categories grid: 2-col, checkboxes with green fill when checked, note about prototype-only config
+  - Playbook row: Shield icon in blue rounded box + "Matched playbook" label + playbook name + "Confirm and spin up War Room" accent button
+  - Selector card dims to 0.72 opacity and locks after confirm
+  - Cascade card: appears on confirm; header shows spinner animation while running → green check "Crisis workspace ready" when done; "X / 9" count
+  - 9 CascadeRow steps fade in 330ms apart (setInterval); each: green check circle + step icon + text + optional mono detail chip
+  - Footer (after all done): Replay ghost button (re-triggers cascade) + "Enter War Room" accent button → navigates to /war-room
+  - No co-pilot rail (handled by Layout.jsx NO_RAIL_ROUTES set)
+  - App.jsx: /initial-assessment route wired to InitialAssessment component
+  - npm run build succeeds (2211 modules, no errors)
+2026-05-29 — Task 4.8 (Trigger.jsx) complete.
+  - src/screens/Trigger.jsx: full Trigger Signal Package screen
+  - PackageHeader: live dot + "Security Operations Center", title, meta grid (Case #, Received, Confidence) from trigger.meta
+  - IdentityCard: Avatar with red alert badge, name/role, mono account string, Privilege chip (red), MFA chip (amber)
+  - SystemsSection: stacked sub-cards per trigger.systems; id (mono), critical badge, label+note; PHI-highlighted border
+  - LogBlock: monospace code block with line numbers; keyword highlighting (Tbilisi/REUSED = amber, impossible_travel/ESCALATE = red)
+  - ImpactSection: prose paragraph from trigger.impact
+  - BreachTimeline: horizontal nodes connected by thin lines; dot pulses (accent, 2.4s) when state==='now'; T-0/T+6h mono labels; event label+sub
+  - Co-pilot: useCopilot() on mount with trigger.copilot.cards + context "Trigger"; rail auto-opens via Layout's RAIL_OPEN_ROUTES
+  - App.jsx: /trigger route wired to Trigger component
+  - npm run build succeeds (no errors)
+2026-05-29 — Task 4.7 (Calendar.jsx) complete.
+  - src/screens/Calendar.jsx: full month-grid calendar with toolbar, legend, overlay panel
+  - buildEvents(): generates recurring meetings (standup Mon–Fri 9AM, CISO sync Mon/Wed/Fri 4PM), deadlines, and regulatory markers for any month
+  - EventChip: regulatory (red/green gradient + shield icon), deadline (colored left border + status dot + truncated title), meeting (standup gray/sync blue, mono time + truncated title + Zoom badge)
+  - CalCell: out-of-month dimmed, today = accent circle daynum + "Today" tag + accent inset shadow, weekend subtle bg, up to 3 events + "+N more" button
+  - Team overlay: faint colored bands (opacity 0.16) from overlayTeam deterministic function; shows when toggle is on + overlay legend bar
+  - Toolbar: prev/next chevron buttons, month+year title, Today reset button
+  - Legend: Stand-up/sync (blue dot), Task deadline (amber dot), Regulatory (red dot)
+  - Co-pilot: useCopilot() on mount with calendar.copilot.cards + context "Calendar"
+  - App.jsx: /calendar route wired to Calendar component
+  - npm run build succeeds (2209 modules, no errors)
+2026-05-29 — Task 4.6c (Project TaskDrawer) complete.
+  - src/screens/project/TaskDrawer.jsx: read-only task detail drawer wrapping shared <Drawer width={520}>
+  - Custom header: StatusChip + "Read-only preview" badge (Shield icon) + X close button
+  - H2 task title + fields block (Assignee avatar+name, Due date calendar icon, Project dot+name, StatusChip) in bordered rounded container
+  - Description section: prose paragraph
+  - Subtasks section: count chip (done/total), checkbox squares (green filled + Check icon if done, strikethrough text)
+  - Related decisions section: blue "Decision" chip + text + author avatar per entry
+  - Attachments section: rounded icon box (FileText) + mono filename per attachment
+  - Comments section: avatar + name + mono relative time + body text; stub "Write a comment…" input row at bottom
+  - All sections conditional (hidden if no data); no-comments empty state
+  - Project.jsx: replaced placeholder scrim with <TaskDrawer taskId={} tasks={} onClose={} />; added import
+  - npm run build succeeds (2208 modules, no errors)
+2026-05-29 — Task 4.6b (Project List view) complete.
+  - Added ListView component to src/screens/Project.jsx
+  - ListRow: 5-column CSS grid (Task name+brief | StatusChip | Avatar stack+first names | DueDateChip | progress bar+%)
+  - Progress bar width computed from status (complete=100, on-track=80, at-risk=60, behind=30, not-started=0); bar color matches status tone
+  - Group sections with colored dot + name + count chip, each followed by their task rows
+  - Row click fires onOpen(task.id) — shared selectedTaskId state with Board
+  - Sticky column header row (Task | Status | Assignee | Due | Progress) with uppercase label styling
+  - ViewTabs hint "Drag cards between columns" hidden when activeView !== 'Board'
+  - Imported by() from data barrel and Avatar/StatusChip (already in project); DUE_TONE and STATUS_PROGRESS/STATUS_BAR_COLOR constants shared in file
+  - npm run build succeeds (2207 modules, no errors)
+2026-05-29 — Task 4.6a (Project Board view + TaskCard) complete.
+  - src/screens/Project.jsx: PageHead (eyebrow/h1/task counts/filter+add buttons), ViewTabs (Board/List/Calendar/Timeline), Board view with 4-column CSS grid
+  - src/screens/project/TaskCard.jsx: GripVertical drag handle, StatusChip + DueDateChip (DUE_TONE: overdue/today/soon/ok/done), title, 2-line-clamped brief, sub/att/cmt footer, right-aligned assignee avatar stack
+  - BoardView: native HTML5 drag-and-drop, tasks actually move on drop, drop-zones highlight amber on dragover
+  - selectedTaskId state lifted to Project.jsx (placeholder scrim shown; TaskDrawer wired in 4.6c)
+  - useCopilot() called on mount with project.copilot.cards + context "Project", rail collapsed
+  - App.jsx: /project route wired to Project component
+  - npm run build succeeds (no errors)
+2026-05-29 — Task 4.5 (CISOExecutiveView.jsx) complete.
+  - src/screens/CISOExecutiveView.jsx: read-only CISO brief with no co-pilot rail, muted sidebar (handled by Layout.jsx)
+  - GlanceBanner: dark-navy card (#0e1828), red left stripe, Tier 1 chip + live dot, incident id mono, large 40px useTicker clock, 3-stat row (elevatedAgo, projection in accent amber, containment % + bar)
+  - RisksCard (span 7): AiHead + ordered list with colored rank badges (bad/warn/warn) + risk text
+  - TalkingCard (span 5): AiHead + 4 bullet points with amber em-dash prefix + "Copy all" button toggling to "Copied ✓" with clipboard API + textarea fallback
+  - DecisionsCard (span 7): pending badge (amber), two DecisionItem rows with useTicker countdown, urgent row (red border/bg when <4h), owner avatar stack + names
+  - RegStrip (span 5): Shield icon header, two RegItem rows with colored dot + name/sub + formatted time (days mode: Xd HHh, hours mode: Xh MMm)
+  - StakeStrip (span 12): Network icon header, 7-col grid of stakeholder cards with count (mono), STATUS colored chip, sub label
+  - App.jsx: /ciso-view route wired to CISOExecutiveView component
+  - npm run build succeeds (2205 modules, no errors)
+2026-05-29 — Task 4.4 (RegulatoryPosture.jsx) complete.
+  - src/screens/RegulatoryPosture.jsx: two ReportCard components for CISA Initial + Resolution reports
+  - rgTone(sec): color/chip computed from countdown (<4h red/critical, <24h amber/approaching, else green/on-track)
+  - useTicker countdown in hours [HRS:MIN:SEC] or days [DAYS:HRS:MIN] based on displayMode
+  - Status chip from regulatory.STATUS (in-review amber, not-started gray, drafted blue, submitted green)
+  - Owner section with Avatar + name + role + Reassign ghost button
+  - "What we know so far" list with green filled dots + KindTag chips (fact/decision/speculation)
+  - "What's missing" list with dashed amber circle markers
+  - Draft preview: max-height 230px with gradient fade overlay + "Open full draft" footer; empty state with Start draft button
+  - Co-pilot: useCopilot() called on mount with regulatory.copilot.cards + context "Regulatory Posture"
+  - App.jsx: /regulatory-posture route wired to RegulatoryPosture component
+  - npm run build succeeds (2204 modules, no errors)
+2026-05-29 — Tasks 4.3a + 4.3b (Reporting + Decision Log) complete.
+  - src/screens/Reporting.jsx: Section 01 (7-tile grid) + Section 02 (Decision Log table) in one file
+  - Spark SVG: line + gradient fill, optional dashed target line, useId for unique gradient ids
+  - Gauge SVG: semicircle arc with stroke-dasharray, percentage label centered
+  - MetricTile: value+unit mono, ToneChip, Sparkline or months bar, foot with targetText
+  - CostTile (span 5): stacked bar + 2-col legend
+  - ComplianceTile (span 4): dual gauge cells (CISA 86% ok, HIPAA 44% warn) in bordered rounded boxes
+  - TrustTile (span 3): N/A gray + muted chip
+  - RecurrenceTile (MetricTile variant): 12-month dot bar, hit months colored amber
+  - Decision Log: full-width 6-col CSS grid table; pending row has amber inset shadow + bg; DecisionStatus chip with check/dot; avatar stacks; altRejected red cross + italic reason; deadline badge
+  - App.jsx: /reporting route wired to Reporting component
+  - npm run build succeeds (2203 modules, no errors)
+2026-05-29 — Task 4.2 (StakeholderMap.jsx) complete.
+  - src/screens/StakeholderMap.jsx: two-column layout (systems left, stakeholders right) with center SVG connector layer
+  - Left column: SystemCard components with SYS_STATE colored badge, system icon (Shield/Network), "affects X groups" footer
+  - Right column: StakeCard components with large who heading, numeric count+unit, requirement text, useTicker countdown (shows "—" if noClock), StatusChip, owner avatar stack
+  - SVG connector layer: absolutely positioned over columns, cubic-bezier paths connecting system cards to linked stakeholder cards via useRef + ResizeObserver; recomputes on resize
+  - Hover behavior: hoveredSystemId/hoveredStakeholderId state → active/dim path styling inline
+  - Legend: all STATUS keys from stakeholderMap.STATUS rendered as small chips
+  - Co-pilot rail: useCopilot() called on mount with stakeholderMap.copilot.cards + context "Stakeholder Map"
+  - App.jsx: /stakeholder-map route wired to StakeholderMap component
+  - npm run build succeeds (no errors, 485.75 kB bundle)
+2026-05-29 — Task 4.1b (Communications threads + ConsistencyCallout) complete.
+  - Added HighlightedQuote helper: splits text on a keyword and wraps it in a colored <mark> (warn bg for column A, bad bg for column B)
+  - Added ConsistencyCallout: indigo-tinted box, sparkle icon, "Co-pilot flag" badge, body prose, 3-col grid (label+quote col A / ≠ divider / label+quote col B) with "potential"/"confirmed" highlighted
+  - Added MsgRow: Avatar(30px) + name + ClassifierChip (with local reclassify state) + time + message text; "Routed to Decision Log" badge when routed:true
+  - Added ThreadCard: icon (Calendar for zoom / MessageSquare for slack) + title + channel mono code + member avatar stack + meta; message list renders MsgRow or ConsistencyCallout; filter hides consistency callouts and dims non-matching messages; whole thread hidden if no matching messages
+  - Replaced #cm-threads-slot placeholder with comms.threads.map(ThreadCard)
+  - npm run build succeeds (2201 modules, no errors)
+2026-05-29 — Task 4.1a (Communications FilterBar + ClassifierChip popover) complete.
+  - src/components/ClassifierChip.jsx: inline chip (dot + label, border/bg/color from FACT + CHIP_EXTRA), hover popover (arrow, larger chip + desc, source line with Sparkles/Check icon, Reclassify button → 4-option menu with current marker), 160ms close debounce via clearTimeout
+  - src/screens/Communications.jsx: PageHead (eyebrow/h1/sub + Export/Decision Log buttons), FilterBar card (search input, Date/Channel/Contributor dropdowns with open/close state, classification filter row with count badges, active state uses matching FACT bg/color/border), active-filter note with Clear button, placeholder div#cm-threads-slot for Task 4.1b
+  - Added FACT_BORDER map for chip border colors not in shared tokens
+  - App.jsx: /communications route wired to Communications component
+  - npm run build succeeds (2200 modules, no errors)
+2026-05-29 — Task 3.6c (Repository reading pane — right) complete.
+  - Added hl() helper: splits text on [DRAFT]/[PENDING]/[REDACTED] patterns → amber chip spans
+  - Added DocReader component: header (28px icon + mono filename), meta row (avatar + author name + optional version chip + StatusChip + restricted pill), dates row
+  - Body: optional AI banner (indigo, Sparkles icon), sections[] rendered as mono heading + paragraph, body[] rendered as plain paragraphs; both paths run through hl()
+  - Footer: navy "Open in editor" button + 2 ghost buttons (Download, Share)
+  - Empty state: centered FileText in 46px rounded box + "Select a document to preview it here."
+  - selectedDoc derived from documents[selectedFolderId].find(id) — updates when folder/doc selection changes
+  - Imported StatusChip for doc.status display
+  - npm run build succeeds (2199 modules, no errors)
+2026-05-29 — Task 3.6b (Repository document list pane — center) complete.
+  - RepositorySlideout.jsx: filled the 312px center pane with DocCard components
+  - findFolderLabel() helper: recursive search through folders tree to get label for selected folder
+  - Pane label: selected folder name + "· N documents" count
+  - DocCard: icon (Sparkles violet if ai, FileText gray otherwise), mono filename, optional restricted Shield icon
+  - AI badge chip ("AI-generated · review required") on ai docs
+  - Summary line (1-2 lines, ink2)
+  - Task meta chip (ListChecks icon + task name, #f1f3f7 bg)
+  - Footer: Avatar(18px) + first name + "Created X · Updated Y" mono dates
+  - Selected card: accent border (#DD7A36) + box-shadow 0 0 0 1px + warm bg (#fffdfb)
+  - AI card: violet border/bg when not selected
+  - Empty state: "This folder has no documents." centered message
+  - pickFolder() in parent resets selectedDocId to first doc in folder (or null)
+  - npm run build succeeds (2199 modules, no errors)
+2026-05-29 — Task 3.6a (RepositorySlideout shell + folder tree pane) complete.
+  - src/screens/slideouts/RepositorySlideout.jsx: Drawer(min(960px,96vw)) with flush 3-pane flex layout
+  - Folder tree pane (196px, left): pane label "Folders", recursive FolderRow component
+  - FolderRow: expand chevron (rotates 90° when open), folder icon (Network/Shield/MessageSquare/BookOpen per icon key), label, optional restricted Shield icon, doc count in mono
+  - Child rows indented 30px, smaller font, FileText icon fallback
+  - Selected folder: inset 2px accent bar, accent text (#B85F22), warm tinted bg (#fdf3ea)
+  - State: selectedFolderId (defaultFolder="reg-cisa"), expanded ({legal:true, regulatory:true}), selectedDocId (defaultDoc="cisa-initial")
+  - Center (312px) and right (flex-1) panes: placeholder divs for Tasks 3.6b and 3.6c
+  - WarRoom.jsx: added showRepo state + RepositorySlideout import; RepoPanel onOpen → setShowRepo(true); <RepositorySlideout> rendered at bottom
+  - npm run build succeeds (2199 modules, no errors)
+2026-05-29 — Task 3.5c (TeamSlideout expanded profile) complete.
+  - Added AvailStrip component: 24 colored segments (f=green, b=amber, o=blue, x=gray) + "now" marker pin + tick labels (now/+6h/+12h/+18h/+24h) in IBM Plex Mono
+  - Added MemberProfile component: contact row (UserCog handle mono, Mail email, Network loc·tz), presence chip (Active green / Away gray)
+  - Assignment section: assignment text + task row card (Current task label + task name + StatusChip)
+  - Availability section: AvailStrip + nextFree label (green) + event chips (mono time + label)
+  - Footer: navy "Message" button + ghost "Full profile" button
+  - Replaced placeholder <div> in MemberRow with <MemberProfile id={id} active={active} />
+  - Removed unused imports (User, roster); added StatusChip, UserCog, Mail, MessageSquare, Network
+  - npm run build succeeds (2198 modules, no errors)
+2026-05-29 — Task 3.5b (TeamSlideout shell + roster rows) complete.
+  - src/screens/slideouts/TeamSlideout.jsx: Drawer(464px) wrapping summary bar + group sections + MemberRow list
+  - Summary bar: total members, active now count, role group count (computed from groups/presence)
+  - Group sections: 7 groups (Crisis Mgmt, CISO, CSIRT, Investig., Legal, Marketing, Customer Success), each with label, count chip, Add button
+  - MemberRow: Avatar(38px) + PresenceDot (green/gray) + name (+you suffix) + role + Calendar/Slack/Zoom/X action buttons + ChevronRight (rotates 90deg when expanded)
+  - Collapse/expand state via expandedId; data-expanded attribute set when open; profile placeholder <div> when expanded (filled by 3.5c)
+  - Remove state: removes member from rendered list (demo only)
+  - WarRoom.jsx: wired TeamPanel onOpen → setShowTeam(true); imported + rendered <TeamSlideout> at bottom
+  - npm run build succeeds (2197 modules, no errors)
+2026-05-29 — Task 3.5a (Shared Drawer.jsx) complete.
+  - src/components/Drawer.jsx: reusable right-side drawer shell with framer-motion AnimatePresence
+  - Scrim: fixed inset, rgba(16,27,45,.34), fades in/out 260ms; click closes
+  - Panel: slides from right translateX(100%→0), 280ms cubic-bezier(.4,0,.2,1), box-shadow -14px 0 50px rgba(16,27,45,.18)
+  - Props: open, onClose, width (CSS string or number, defaults 464), title, subtitle, flush (removes padding + enables flex for 3-pane layouts), children
+  - Escape key closes via useEffect cleanup
+  - npm run build succeeds (2195 modules, no errors)
+2026-05-29 — Task 3.4 (War Room toasts + co-pilot) complete.
+  - src/components/Toast.jsx: reusable toast card; framer-motion slide-in (x:18→0, scale:0.96→1) + exit reverse; colored icon box (24px rounded sq) + text
+  - src/screens/WarRoom.jsx: LiveToasts component cycling warRoom.events every 3600ms (1400ms initial delay); max 4 visible; auto-dismiss after 4200ms; EVENT_STYLE map (task/fact/presence/ai/decision/alert → lucide icons + colors); positioned fixed bottom-right, shifts 402px when rail open (smooth CSS transition)
+  - WarRoom now calls useCopilot() to set warRoom.copilot.cards + context "War Room" on mount; resets to defaultCopilot on unmount
+  - src/components/Layout.jsx: railOpen + setRailOpen added to CopilotCtx so screens can read rail state
+  - npm run build succeeds (2195 modules, no errors)
+2026-05-29 — Task 3.3 (War Room ProjectPanel + RepoPanel + DecisionPanel + StakeholderPanel) complete.
+  - ProjectPanel: overall 9px progress bar, 4 groups each with group bar (5px) + task rows; StatusDot helper; at-risk/behind tasks get RISK_BG + riskpulse animation; note line with AlertTriangle icon; 20px assignee Avatar
+  - RepoPanel: up to 5 repo items; FileText icon in rounded bg; mono filename; type/author/time meta; "Open Repository" stub handler
+  - DecisionPanel: timeline rail (blue dot + vertical #E6E9EF connector line); FactChip "decision"; decision text + mono timestamp · bold author; footer links to /reporting
+  - StakeholderPanel: 2-col grid; large mono colored count (bad/warn/info tones); label + sub per stakeholder; footer links to /stakeholder-map
+  - GROUP_ICON map: network→Network, shield→Shield, message→MessageSquare, ledger→BookOpen
+  - npm run build succeeds (2194 modules, no errors)
+2026-05-29 — Task 3.2 (War Room masonry grid + TeamPanel + CommsFeed + CalendarPanel) complete.
+  - src/screens/WarRoom.jsx: added masonry grid (columns-1 md:columns-2 xl:columns-3), shared Panel shell component
+  - TeamPanel: 9 roster members, presence dots (green/gray), Avatar 30px, "(you)" suffix, "Open Team" stub handler
+  - CommsFeed: scrollable (max-height 280px), feed messages with Avatar 28px + FactChip + time + source mono, links to /communications
+  - CalendarPanel: 5 items with 4px colored left bar (meeting=blue, deadline=red, task=amber), urgent "in" text in red, links to /calendar
+  - Shared PresenceDot helper, Panel reuses ArrowRight + Link/button for footer actions
+  - npm run build succeeds (2194 modules, no errors)
+2026-05-29 — Task 3.1 (War Room ClockBar) complete.
+  - src/screens/WarRoom.jsx: created with ClockBar component
+  - ClockBar: dark-navy card (#0e1828), red gradient left stripe, elapsed clock (useTicker count-up, 52px mono), Tier 1 sub-line
+  - Two CISA deadline chips (shield icon, fmtCountdown tick-down, tone shifts amber <24h / red <4h)
+  - Incident Resolution Health bar: healthBand() color at 54% → Stabilizing (#C9871A), shine animation, tick marks at 34%/67%
+  - Footer: completed/total tasks count from warRoom.allTasks
+  - App.jsx: wired /war-room route to WarRoom component
+  - npm run build succeeds (2192 modules, no errors)
+2026-05-29 — Task 1.1c (Regulatory + Reporting + CISO + Trigger + Assessment + Team + Repo data) complete.
+  - src/data/regulatory.js: reports (2: CISA initial + resolution), STATUS (4 states), copilot
+  - src/data/reporting.js: kpis (7: mttd/mttr/recover/recurrence/cost/compliance/trust), decisions (5), DSTATUS, copilot
+  - src/data/ciso.js: glance, risks (3), decisions (2), talkingPoints (4), stakeholders (7), STATUS, regulatory (2 clocks)
+  - src/data/trigger.js: identity (marcus), systems (3), logLines (6), impact, timeline (4 nodes), meta, copilot
+  - src/data/assessment.js: tiers (3), categories (4), playbook, cascade (9 steps)
+  - src/data/team.js: groups (7), detail (9 members with avail strings), AVAIL
+  - src/data/repo.js: folders (5 top-level with children), documents (keyed by folder), defaultFolder, defaultDoc
+  - IIFE wrappers stripped; plain ES module named exports; no window.* references; clock seeds preserved verbatim
+  - npm run build succeeds
+2026-05-29 — Task 0.1 (Scaffold) complete.
+2026-05-29 — Task 1.1a (Shared + Dashboard + War Room data) complete.
+2026-05-29 — Task 1.1b (Project + Calendar + Communications + Stakeholder data) complete.
+  - src/data/project.js: groups (4), tasks (18 across research/remediation/comms/legal), views, copilot
+  - src/data/calendar.js: config (May 2026), recurring (standup/sync), regulatory (2 CISA markers), deadlines (13), overlayTeam, copilot
+  - src/data/comms.js: threads (3: CSIRT Slack, Marketing Slack, CISO Zoom), channels, dates, copilot
+  - src/data/stakeholderMap.js: systems (3), SYS_STATE, stakeholders (7), STATUS (7 states), copilot
+  - IIFE wrappers stripped; plain ES module named exports; no window.* references; clock seeds preserved verbatim
+  - npm run build succeeds
+  - src/data/shared.js: roster (9 members), by(), activeIncident, deadlines, nav, copilot (dashboard default)
+  - src/data/dashboard.js: otherIncidents, inbox, tiles
+  - src/data/warRoom.js: groups (4, 18 tasks total), allTasks, overallPct, groupPct, feed, calendar, repo, decisions, stakeholders, presence, events, copilot
+  - IIFE wrappers stripped; plain ES module exports; no window.* references; clock seeds preserved verbatim
+  - npm run build succeeds
+  - Scaffolded Vite 4 + React 19 + JS project
+  - Installed: react-router-dom, framer-motion, lucide-react, tailwindcss@3, postcss, autoprefixer
+  - tailwind.config.js: all design tokens from PRD §2 (colors, fonts, shadows, radii)
+  - src/index.css: Tailwind directives + pulse/riskpulse/shine keyframes
+  - index.html: IBM Plex Sans/Mono Google Fonts link + correct title
+  - src/App.jsx: stub scaffold div
+  - npm run build succeeds, dist/ produced
+  - Note: vite@4 used (v8 caused SIGILL on ARM64 host); esbuild ARM64 binary manually fixed (corrupt placeholder from npm install)
+2026-05-29 — Tasks 2.4 + 2.5 (Layout.jsx + CoPilotRail.jsx + AICard.jsx + App.jsx router) complete.
+  - src/components/AICard.jsx: state machine (open/accepted/dismissed/editing); sparkle icon; AI pill; severity, fields, recommendation, compare blocks; Accept/Edit/Dismiss buttons; primaryLabel override
+  - src/components/CoPilotRail.jsx: collapsed tab (vertical strip, gradient indigo, count badge, "CRISIS CO-PILOT" vertical label); open panel (380px, slide in via framer-motion); header (sparkle box + title + AI tag + collapse button); context strip; card list; footer disclaimer
+  - src/components/Layout.jsx: composes Sidebar + TopBar + main Outlet + CoPilotRail; owns railOpen state; auto-opens rail for /war-room and /trigger routes; hides rail for /ciso-view and /initial-assessment; mutes sidebar for /ciso-view; main area shifts margin-right 380px with smooth 280ms transition; exports CopilotCtx + useCopilot hook for screen overrides
+  - src/App.jsx: BrowserRouter + Routes wrapper; Layout as parent route; all 11 routes wired with Placeholder screens
+  - npm run build succeeds (2191 modules compiled, no errors)
+2026-05-29 — Task 2.3 (TopBar.jsx + ResolutionClock.jsx + src/lib/time.js) complete.
+  - src/lib/time.js: fmtElapsed(s), fmtCountdown(s), useTicker(initial, dir) — exact port from crit1-shell.jsx
+  - src/components/ResolutionClock.jsx: variant="chip" (for TopBar) or variant="large" (for War Room ClockBar); ticks via useTicker(elevatedSecondsAgo, 1)
+  - src/components/TopBar.jsx: 62px white bar; pulsing red live dot + incident id (mono) + title; org + "Tier 1 active incident" sub; search chip (ghost), ResolutionClock chip, bell with red badge "4", user Avatar + name + role
+  - npm run build succeeds
+2026-05-29 — Task 2.2 (Sidebar.jsx) complete.
+  - src/components/Sidebar.jsx: fixed 250px left nav, navy background
+  - CRIT1 wordmark (gradient box + accent dot + "CRIT1" with accent "1")
+  - Section label "Incident workspace"
+  - All 9 main nav items from shared.js nav data; plus Trigger and Initial Assessment extra items (with divider)
+  - Uses NavLink from react-router-dom; isActive detection with `end` for home route
+  - Active state: navy2 bg, white text, accent left flag (3px), accent icon color
+  - muted prop: dims non-active items to 40% opacity (for CISO view)
+  - Footer incident chip: pulsing red dot + "CRIT-2026-0147" (IBM Plex Mono) + "Active · Tier 1"
+  - npm run build succeeds (34 modules, no errors)
+2026-05-29 — Task 2.1 (Shared chips + tokens) complete.
+  - src/lib/tokens.js: TIER (3 levels), STATUS (5 states), DELIVERY (4 states), FACT (4 kinds) config objects
+  - src/components/TierChip.jsx: colored chip with dot + label, tier prop 1|2|3, full? prop
+  - src/components/StatusChip.jsx: status chip with check icon for "complete", dot for others
+  - src/components/FactChip.jsx: uppercase classification chip (fact/speculation/unverified/decision)
+  - src/components/DeliveryChip.jsx: delivery status chip (draft/in-review/not-started/sent)
+  - src/components/Avatar.jsx: initials circle, looks up person from roster via by(), ring prop for ring shadow
+  - npm run build succeeds (34 modules, no errors)
+2026-05-29 — Task 1.2 (Data barrel src/data/index.js) complete.
+  - src/data/index.js created
+  - shared.js re-exported flat (roster, by, activeIncident, deadlines, nav, copilot)
+  - All 13 screen modules namespaced via export * as <name> to avoid collisions on groups/decisions/STATUS/copilot/systems
+  - Screens can use: import { activeIncident, warRoom, project } from '../data'
+  - npm run build succeeds (49 modules, no errors)

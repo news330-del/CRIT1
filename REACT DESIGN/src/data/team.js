@@ -1,0 +1,91 @@
+export const groups = [
+  { id: "crisis",         label: "Crisis Management", members: ["dana"] },
+  { id: "ciso",           label: "CISO",              members: ["robert"] },
+  { id: "csirt",          label: "CSIRT",             members: ["priya", "tom", "aisha"] },
+  { id: "investigations", label: "Investigations",    members: ["liang"] },
+  { id: "legal",          label: "Legal",             members: ["sarah"] },
+  { id: "marketing",      label: "Marketing",         members: ["carlos"] },
+  { id: "customer",       label: "Customer Success",  members: ["jenna"] },
+];
+
+export const detail = {
+  dana: {
+    handle: "@dana.whitfield", email: "dana.whitfield@meridianhealth.org", loc: "Boston, MA", tz: "ET",
+    assignment: "Incident Commander — owns overall coordination, cadence, and executive briefing.",
+    task: "Brief executive team", taskStatus: "complete",
+    avail: "bboooobbbfffbboooobbfffo",
+    nextFree: "Free now (between syncs)",
+    events: [{ at: "+0h", label: "Holding command" }, { at: "+4h", label: "Exec check-in" }],
+  },
+  robert: {
+    handle: "@robert.castellano", email: "robert.castellano@meridianhealth.org", loc: "New York, NY", tz: "ET",
+    assignment: "Executive decision authority — sign-off, board & external liaison.",
+    task: "Reviewing pending sign-offs", taskStatus: "at-risk",
+    avail: "ffbbffffbbffffbbffffxxxx",
+    nextFree: "Free in ~2h",
+    events: [{ at: "+2h", label: "CISO sync (Zoom)" }, { at: "+7h", label: "Board chair call" }],
+  },
+  priya: {
+    handle: "@priya.nair", email: "priya.nair@meridianhealth.org", loc: "Austin, TX", tz: "CT",
+    assignment: "CSIRT Lead — directs containment and technical workstreams.",
+    task: "Isolate affected systems", taskStatus: "on-track",
+    avail: "bbbbbboobbbbbboobbbffxxx",
+    nextFree: "Free in ~5h",
+    events: [{ at: "+0h", label: "Containment ops" }, { at: "+5h", label: "Brief Commander" }],
+  },
+  tom: {
+    handle: "@tom.becker", email: "tom.becker@meridianhealth.org", loc: "Austin, TX", tz: "CT",
+    assignment: "Network engineering — isolation, segmentation, workflow hardening.",
+    task: "Isolate affected systems", taskStatus: "on-track",
+    avail: "ffbbffbbffbbffooffffxxxx",
+    nextFree: "Free now",
+    events: [{ at: "+1h", label: "epic-prod segmentation" }],
+  },
+  aisha: {
+    handle: "@aisha.mensah", email: "aisha.mensah@meridianhealth.org", loc: "Remote", tz: "PT",
+    assignment: "Cloud / DevOps — token rotation and clean-backup restore.",
+    task: "Restore epic-prod from clean backup", taskStatus: "behind",
+    avail: "bbbboofffbbbboofffbbooxx",
+    nextFree: "Free in ~4h",
+    events: [{ at: "+0h", label: "Backup revalidation" }, { at: "+4h", label: "Restore window" }],
+  },
+  liang: {
+    handle: "@liang.wei", email: "liang.wei@meridianhealth.org", loc: "Seattle, WA", tz: "PT",
+    assignment: "Forensics & threat intel — exfiltration scope, timeline, attribution.",
+    task: "Determine PHI exfiltration scope", taskStatus: "at-risk",
+    avail: "bbbbbbbbffbbbbbbffffxxxx",
+    nextFree: "Free in ~8h",
+    events: [{ at: "+0h", label: "Log recovery" }, { at: "+8h", label: "Custody sign-off" }],
+  },
+  sarah: {
+    handle: "@sarah.goldberg", email: "sarah.goldberg@meridianhealth.org", loc: "New York, NY", tz: "ET",
+    assignment: "Legal lead — HIPAA obligations, regulatory filings, outside counsel.",
+    task: "Assess HIPAA breach obligations", taskStatus: "on-track",
+    avail: "ffbbbbffbbbbffbbffffxxxx",
+    nextFree: "Free in ~1h",
+    events: [{ at: "+1h", label: "Counsel call (M&F)" }, { at: "+3h", label: "CISA draft review" }],
+  },
+  carlos: {
+    handle: "@carlos.mendes", email: "carlos.mendes@meridianhealth.org", loc: "Chicago, IL", tz: "CT",
+    assignment: "Corporate comms — internal notice, patient notification, press.",
+    task: "Draft patient notification (HIPAA)", taskStatus: "at-risk",
+    avail: "ffffbbffffbbffffffffxxxx",
+    nextFree: "Free now",
+    events: [{ at: "+2h", label: "Notification draft review" }],
+  },
+  jenna: {
+    handle: "@jenna.park", email: "jenna.park@meridianhealth.org", loc: "Remote", tz: "MT",
+    assignment: "Patient relations — notification logistics & call-center readiness.",
+    task: "Patient notification logistics", taskStatus: "not-started",
+    avail: "fffffbffffffbfffffffxxxx",
+    nextFree: "Free now",
+    events: [{ at: "+5h", label: "Call-center brief" }],
+  },
+};
+
+export const AVAIL = {
+  f: { c: "#2FA564", label: "Free" },
+  b: { c: "#D99A2B", label: "Busy" },
+  o: { c: "#2563CE", label: "On-call" },
+  x: { c: "#C2CAD6", label: "Off" },
+};
